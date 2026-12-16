@@ -1,6 +1,7 @@
 import { createClient } from "redis";
 
-const client = await createClient()
+// Pin RESP2: redis v6 defaults to RESP3, which changes reply shapes.
+const client = await createClient({ RESP: 2 })
     .on("error", (err) => console.log("Redis Client Error", err))
     .connect();
 
