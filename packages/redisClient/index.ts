@@ -1,5 +1,7 @@
 import { createClient } from "redis";
 
+const MAX_STREAM_LENGTH = 10000;
+
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379"
 
 export const client = await createClient({url: REDIS_URL, RESP: 2 })
@@ -16,6 +18,13 @@ export async function xAdd({url, id}: WebsiteEvent) {
         STREAM_NAME, '*', {
             url,
             id
+        }, {
+            // delete the oldest messages when the stream gets too long
+            TRIM: {
+                strategy: 'MAXLEN',
+                strategyModifier: '~',
+                threshold: MAX_STREAM_LENGTH
+            }
         }
     )
 }
