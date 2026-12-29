@@ -17,6 +17,13 @@ async function main() {
 
 }
 
-setInterval(() => {
-    main()
-}, 3 * 1000 * 60);
+// setInterval(() => {
+//     main()
+// }, 3 * 1000 * 60);
+
+main()
+    .then(() => process.exit(0))
+    .catch((err) => {
+        console.error("Pusher failed", err);
+        process.exit(1);
+    });

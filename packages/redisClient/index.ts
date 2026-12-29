@@ -1,14 +1,15 @@
 import { createClient } from "redis";
 
-// Pin RESP2: redis v6 defaults to RESP3, which changes reply shapes.
-const client = await createClient({ RESP: 2 })
+const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379"
+
+export const client = await createClient({url: REDIS_URL, RESP: 2 })
     .on("error", (err) => console.log("Redis Client Error", err))
     .connect();
 
 type WebsiteEvent = {url: string, id: string}
 type MessageType = {id: string, message: {url: string, id: string}} 
 
-const STREAM_NAME = 'betteruptime:website';
+export const STREAM_NAME = 'betteruptime:website';
 
 export async function xAdd({url, id}: WebsiteEvent) {
     await client.xAdd(
@@ -34,7 +35,8 @@ export async function xReadGroup(consumerGroup: string, workerId: string): Promi
             key: STREAM_NAME,
             id: '>'
         }, {
-            'COUNT': 5
+            'COUNT': 5,
+            'BLOCK': 5000 // 5sec wait for a new message
         }
     );
 
@@ -43,12 +45,6 @@ export async function xReadGroup(consumerGroup: string, workerId: string): Promi
    return messages;
 }
 
-async function xAck(consumerGroup: string, eventId: string) {
-    await client.xAck(STREAM_NAME, consumerGroup, eventId)
-}
-
 export async function xAckBulk(consumerGroup: string, eventIds: string[]) {
-    eventIds.map(eventId =>
-        xAck(consumerGroup, eventId)
-    );
+    await client.xAck(STREAM_NAME, consumerGroup, eventIds)
 }
