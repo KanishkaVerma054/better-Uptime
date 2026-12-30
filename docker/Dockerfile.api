@@ -1,0 +1,38 @@
+FROM oven/bun:1.5.0-alpine AS base
+
+WORKDIR /home/server
+
+### Stage 1: builder (generates the prisma client)
+FROM base AS builder
+
+ARG DATABASE_URL
+ENV DATABASE_URL=${DATABASE_URL}
+
+COPY package.json bun.lock .npmrc ./
+COPY packages/typescript-config packages/typescript-config
+COPY packages/store packages/store
+COPY apps/api apps/api
+
+RUN bun install --frozen-lockfile --filter api
+
+RUN bun run db:generate
+
+### Stage 2: runner
+FROM base AS runner
+
+ENV NODE_ENV=production
+
+# Only the manifest files
+COPY package.json bun.lock .npmrc ./
+COPY packages/typescript-config/package.json packages/typescript-config/package.json
+COPY packages/store/package.json packages/store/package.json
+COPY apps/api/package.json apps/api/package.json
+
+RUN bun install --frozen-lockfile --production --omit=peer --filter api
+
+COPY --from=builder /home/server/packages/store packages/store
+COPY --from=builder /home/server/apps/api apps/api
+
+WORKDIR /home/server/apps/api
+EXPOSE 4000
+CMD ["bun", "index.ts"]

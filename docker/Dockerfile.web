@@ -1,0 +1,45 @@
+FROM oven/bun:1.5.0-alpine AS base
+
+# Stage1: builder
+FROM base AS builder
+
+# Adding ARGs
+ARG NEXT_PUBLIC_BACKEND_URL
+
+WORKDIR /home/app
+
+# copying the required files from frontend
+COPY ./package.json ./package.json
+COPY ./bun.lock ./bun.lock
+COPY .npmrc .npmrc
+COPY ./packages/ui ./packages/ui
+COPY ./packages/eslint-config ./packages/eslint-config
+COPY ./packages/typescript-config ./packages/typescript-config
+COPY ./turbo.json ./turbo.json
+
+# copying required files for frontend
+COPY ./apps/web ./apps/web
+
+RUN bun install --frozen-lockfile --filter web...
+
+# Setting the envs
+ENV NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL}
+
+RUN bun build:web
+
+# Stage2: runner
+
+FROM base AS runner
+
+WORKDIR /home/app
+
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+
+COPY --from=builder /home/app/apps/web/.next/standalone ./
+COPY --from=builder /home/app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder /home/app/apps/web/public ./apps/web/public
+
+EXPOSE 3000
+
+CMD ["bun", "apps/web/server.js"]

@@ -9,7 +9,9 @@
     "db:seed": "bun prisma/seed.ts"
 },
   "devDependencies": {
-    "@types/bun": "^1.5.0"
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "^1.5.0",
+    "prisma": "7.10.1"
   },
   "exports": {
     "./client": "./index.ts"
@@ -19,7 +21,6 @@
   },
   "dependencies": {
     "@prisma/client": "7.10.1",
-    "prisma": "7.10.1",
     "@prisma/adapter-pg": "7.10.1",
     "dotenv": "^18.0.10"
   }

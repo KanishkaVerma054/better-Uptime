@@ -1,0 +1,103 @@
+name: uptime
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    image: kanishka054/uptime:api
+    environment:
+      - DATABASE_URL
+      - JWT_SECRET
+      - ALLOWED_ORIGIN
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # One worker per region. Each one checks every website
+  worker-india:
+    image: kanishka054/uptime:worker
+    environment:
+      - DATABASE_URL
+      - REDIS_URL
+      - REGION_ID=${REGION_ID_INDIA}
+      - WORKER_ID=worker-india
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker-usa:
+    image: kanishka054/uptime:worker
+    environment:
+      - DATABASE_URL
+      - REDIS_URL
+      - REGION_ID=${REGION_ID_USA}
+      - WORKER_ID=worker-usa
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker-europe:
+    image: kanishka054/uptime:worker
+    environment:
+      - DATABASE_URL
+      - REDIS_URL
+      - REGION_ID=${REGION_ID_EUROPE}
+      - WORKER_ID=worker-europe
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # The pusher queues every website once and exits, so run it again every 3 minutes
+  # (in Kubernetes a CronJob does this)
+  pusher:
+    image: kanishka054/uptime:pusher
+    command: sh -c "while true; do bun index.ts; sleep 180; done"
+    init: true # lets the container stop quickly
+    environment:
+      - DATABASE_URL
+      - REDIS_URL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    image: kanishka054/uptime:web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

@@ -62,11 +62,12 @@ router.post("/signin", async(req: Request, res: Response) => {
     
         if(!comparePassword) {
             res.status(403).send("Incorrect password")
+            return;
         }
 
         const token = jwt.sign({
             sub: user.id
-        }, process.env.JWT_SECRET!)
+        }, process.env.JWT_SECRET!, { expiresIn: "5d" })
 
         res.status(200).json({
             jwt: token

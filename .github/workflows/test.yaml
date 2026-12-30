@@ -1,0 +1,70 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # A temporary database, only for the tests
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: uptime_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uptime_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Test values only, not real secrets
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/uptime_test
+      JWT_SECRET: test-secret
+      BACKEND_URL: http://localhost:4000
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate the prisma client
+        run: bun run db:generate
+
+      - name: Check types
+        run: |
+          bunx tsc --noEmit -p apps/api
+          bunx tsc --noEmit -p apps/worker
+          bunx tsc --noEmit -p apps/pusher
+
+      - name: Create the tables and regions
+        run: |
+          bun run db:migrate
+          bun run db:seed
+
+      - name: Start the api
+        run: |
+          bun run start:api > api.log 2>&1 &
+          curl --silent --fail --retry 15 --retry-delay 1 --retry-connrefused http://localhost:4000/health
+
+      - name: Run tests
+        run: bun test apps/tests
+
+      - name: Show api logs
+        if: failure()
+        run: cat api.log

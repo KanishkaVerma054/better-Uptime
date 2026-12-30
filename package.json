@@ -7,6 +7,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
+    "build:web": "cd apps/web && bun run build",
     "start:web": "cd apps/web && bun run start",
     "start:api": "cd apps/api && bun index.ts",
     "start:worker": "cd apps/worker && bun index.ts",

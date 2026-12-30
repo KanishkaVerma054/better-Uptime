@@ -20,7 +20,7 @@ async function main() {
         let promises = response.map(({message}) => fetchWebsite(message.url, message.id));
         
         await Promise.all(promises);
-        console.log(promises.length)
+        // console.log(promises.length)
 
         // STEP3: ack back to the queue that this event has been processed
 
