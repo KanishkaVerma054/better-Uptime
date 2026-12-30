@@ -14,7 +14,10 @@ on:
       - ".github/workflows/worker.yaml"
   workflow_dispatch:
 jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
