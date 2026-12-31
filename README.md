@@ -91,7 +91,7 @@ You need [Bun](https://bun.sh) 1.5 and Docker.
 
 **With Docker Compose** (Postgres, Redis and all the apps):
 
-1. Copy `.env.example` to `.env` and fill it in. Add the variables that aren't in the example yet:
+1. Copy `.env.example` to `.env` and fill in the empty values. Keep the region ids as they are:
 
    ```sh
    POSTGRES_USER=uptime
