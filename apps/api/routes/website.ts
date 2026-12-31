@@ -1,8 +1,10 @@
 import { Router, type Request, type Response } from "express";
-import { DeleteWebsitesInput, EditWebsiteInput } from "../types";
+import { ChecksInput, DeleteWebsitesInput, EditWebsiteInput } from "../types";
 import { prismaClient } from "@packages/store/client";
 
 const router = Router();
+
+const RANGE_HOURS = { "3h": 3, "24h": 24, "7d": 7 * 24 };
 
 // the user's websites with their up/down counts and latest 30 checks (for the dashboard)
 router.get("/websites", async (req: Request, res: Response) => {
@@ -64,6 +66,49 @@ router.post("/website", async (req: Request, res: Response) => {
   res.json({
     id: website.id,
   });
+});
+
+// every check of one website in the last 3 hours, 24 hours or 7 days, oldest first (for the big graph)
+router.get("/website/:websiteId/checks", async (req: Request<{ websiteId: string }>, res: Response) => {
+  const parsedData = ChecksInput.safeParse(req.query);
+  if (!parsedData.success) {
+    res.status(400).json({
+      message: "range must be 3h, 24h or 7d",
+    });
+    return;
+  }
+
+  const websiteId = req.params.websiteId;
+  const hours = RANGE_HOURS[parsedData.data.range];
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+
+  try {
+    const existingWebsite = await prismaClient.website.findFirst({
+      where: {
+        id: websiteId,
+        user_id: req.userId!,
+      },
+    });
+
+    if (!existingWebsite) {
+      res.status(404).json({
+        message: "Website not found",
+      });
+      return;
+    }
+
+    const checks = await prismaClient.website_tick.findMany({
+      where: { website_id: websiteId, createdAt: { gte: since } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, status: true, response_time_ms: true, createdAt: true },
+    });
+
+    res.json({ checks });
+  } catch (e) {
+    res.status(500).json({
+      message: "Error fetching checks",
+    });
+  }
 });
 
 // edit the url of a website

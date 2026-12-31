@@ -17,6 +17,8 @@ export type Website = {
   ticks: Check[]; // latest 30 checks, newest first
 };
 
+export type Range = "3h" | "24h" | "7d";
+
 function authHeaders() {
   return { Authorization: getToken() };
 }
@@ -24,6 +26,15 @@ function authHeaders() {
 export async function getWebsites(): Promise<Website[]> {
   const res = await axios.get(`${BACKEND_URL}/websites`, { headers: authHeaders() });
   return res.data.websites;
+}
+
+// every check in the range, oldest first
+export async function getChecks(websiteId: string, range: Range): Promise<Check[]> {
+  const res = await axios.get(`${BACKEND_URL}/website/${websiteId}/checks`, {
+    headers: authHeaders(),
+    params: { range },
+  });
+  return res.data.checks;
 }
 
 export async function addWebsite(url: string) {

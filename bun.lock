@@ -50,6 +50,7 @@
     "apps/tests": {
       "name": "tests",
       "dependencies": {
+        "@packages/store": "workspace:*",
         "axios": "^1.23.0",
       },
       "devDependencies": {

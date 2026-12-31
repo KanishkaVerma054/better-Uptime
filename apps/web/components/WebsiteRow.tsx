@@ -1,5 +1,6 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { CheckBars } from "@/components/CheckBars";
+import { ChecksGraph } from "@/components/ChecksGraph";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { shortUrl, type Website } from "@/lib/websites";
@@ -7,12 +8,14 @@ import { shortUrl, type Website } from "@/lib/websites";
 type WebsiteRowProps = {
   website: Website;
   selected: boolean;
+  open: boolean; // is the big graph showing
+  onToggleOpen: () => void;
   onSelect: () => void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
-export function WebsiteRow({ website, selected, onSelect, onEdit, onDelete }: WebsiteRowProps) {
+export function WebsiteRow({ website, selected, open, onToggleOpen, onSelect, onEdit, onDelete }: WebsiteRowProps) {
   const name = shortUrl(website.url);
   const lastCheck = website.ticks[0];
 
@@ -58,6 +61,15 @@ export function WebsiteRow({ website, selected, onSelect, onEdit, onDelete }: We
         <Button variant="ghost" size="icon" onClick={onDelete} aria-label={`Delete ${name}`}>
           <Trash2 />
         </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleOpen}
+          aria-expanded={open}
+          aria-label={`${open ? "Hide" : "Show"} graph for ${name}`}
+        >
+          <ChevronDown className={open ? "rotate-180" : ""} />
+        </Button>
       </div>
 
       <CheckBars checks={website.ticks} className="col-span-3 lg:col-span-1" />
@@ -74,6 +86,12 @@ export function WebsiteRow({ website, selected, onSelect, onEdit, onDelete }: We
           </dd>
         </div>
       </dl>
+
+      {open && (
+        <div className="col-span-full lg:order-last">
+          <ChecksGraph websiteId={website.id} latestCheckId={lastCheck?.id} />
+        </div>
+      )}
     </li>
   );
 }

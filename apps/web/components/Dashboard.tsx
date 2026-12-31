@@ -22,6 +22,7 @@ export function Dashboard() {
   const [websites, setWebsites] = useState<Website[] | null>(null); // null while loading
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null); // the website whose big graph is showing
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Website | null>(null);
   const [deleting, setDeleting] = useState<Website[]>([]);
@@ -138,6 +139,8 @@ export function Dashboard() {
                   key={website.id}
                   website={website}
                   selected={selectedIds.includes(website.id)}
+                  open={openId === website.id}
+                  onToggleOpen={() => setOpenId(openId === website.id ? null : website.id)}
                   onSelect={() => toggleSelected(website.id)}
                   onEdit={() => setEditing(website)}
                   onDelete={() => setDeleting([website])}
