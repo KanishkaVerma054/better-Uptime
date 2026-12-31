@@ -11,9 +11,6 @@ const RANGES: { value: Range; label: string }[] = [
   { value: "7d", label: "7 days" },
 ];
 
-// a new website has only a few checks, so the 3 hour graph is filled up with grey bars
-const MIN_BARS = 60;
-
 const timeFormat = new Intl.DateTimeFormat([], {
   month: "short",
   day: "numeric",
@@ -22,12 +19,6 @@ const timeFormat = new Intl.DateTimeFormat([], {
 });
 
 function barText(bar: Bar) {
-  // a bar with only one check
-  if (bar.from === bar.to) {
-    const time = timeFormat.format(bar.from);
-    return bar.down > 0 ? `${time}: down, no answer` : `${time}: up, answered in ${bar.averageMs} ms`;
-  }
-
   const time = timeFormat.formatRange(bar.from, bar.to);
   if (bar.up + bar.down === 0) return `${time}: no checks`;
   if (bar.up === 0) return `${time}: ${bar.down} down`;
@@ -83,7 +74,6 @@ export function ChecksGraph({ websiteId, latestCheckId }: ChecksGraphProps) {
   };
 
   const bars = loaded?.range === range ? loaded.bars : null; // null while loading
-  const emptyBars = Array.from({ length: bars ? Math.max(MIN_BARS - bars.length, 0) : 0 });
   const activeBar = bars?.find((bar) => bar.from === activeFrom);
 
   const upCount = bars?.reduce((sum, bar) => sum + bar.up, 0) ?? 0;
@@ -120,11 +110,6 @@ export function ChecksGraph({ websiteId, latestCheckId }: ChecksGraphProps) {
         className="flex h-40 items-end sm:h-56"
         onPointerLeave={() => setActiveFrom(null)}
       >
-        {emptyBars.map((_, i) => (
-          <div key={i} className="flex h-full flex-1 items-end px-[0.5px] sm:px-px" onPointerEnter={() => setActiveFrom(null)}>
-            <span className="h-[4%] w-full rounded-t-[2px] bg-border" />
-          </div>
-        ))}
         {bars?.map((bar) => (
           <div
             key={bar.from}

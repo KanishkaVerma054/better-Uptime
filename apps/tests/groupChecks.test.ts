@@ -8,12 +8,18 @@ function makeCheck(createdAt: string, status: "Up" | "Down", response_time_ms: n
 }
 
 describe("Grouping checks into bars", () => {
-    it("3h has one bar per check", () => {
+    it("3h puts the checks of all regions in one 3 minute bar", () => {
         const bars = groupChecks([
-            makeCheck("2026-01-10T12:00:00Z", "Up", 200),
-            makeCheck("2026-01-10T12:03:00Z", "Down", 10000),
+            makeCheck("2026-01-10T12:03:01Z", "Up", 200),
+            makeCheck("2026-01-10T12:03:01Z", "Up", 400),
+            makeCheck("2026-01-10T12:03:02Z", "Down", 10000),
+            makeCheck("2026-01-10T12:06:01Z", "Up", 200),
         ], "3h", NOW);
-        expect(bars.map(b => [b.up, b.down])).toEqual([[1, 0], [0, 1]]);
+        expect(bars.length).toBe(60);
+        expect(bars[58]).toMatchObject({ up: 2, down: 1, averageMs: 300 });
+        expect(bars[59]).toMatchObject({ up: 1, down: 0 });
+        // every bar has its own start time
+        expect(new Set(bars.map(b => b.from)).size).toBe(60);
     })
 
     it("24h puts checks in 15 minute bars and leaves failed checks out of the average", () => {

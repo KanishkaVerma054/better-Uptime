@@ -23,32 +23,30 @@ function makeBar(checks: Check[], from: number, to: number): Bar {
   };
 }
 
-// 3h: one bar per check. 24h: 96 bars of 15 minutes. 7d: 84 bars of 2 hours.
-export function groupChecks(checks: Check[], range: Range, now: number): Bar[] {
-  if (range === "3h") {
-    return checks.map((check) => {
-      const time = new Date(check.createdAt).getTime();
-      return makeBar([check], time, time);
-    });
-  }
+// Every region saves its own check, so even the shortest bar can hold more than one
+const BARS = {
+  "3h": { count: 60, length: 3 * MINUTE },
+  "24h": { count: 96, length: 15 * MINUTE },
+  "7d": { count: 84, length: 120 * MINUTE },
+};
 
-  const barCount = range === "24h" ? 96 : 84;
-  const barLength = range === "24h" ? 15 * MINUTE : 120 * MINUTE;
+export function groupChecks(checks: Check[], range: Range, now: number): Bar[] {
+  const { count, length } = BARS[range];
 
   // the last bar is the one we are in right now
-  const lastBarStart = Math.floor(now / barLength) * barLength;
-  const firstBarStart = lastBarStart - (barCount - 1) * barLength;
+  const lastBarStart = Math.floor(now / length) * length;
+  const firstBarStart = lastBarStart - (count - 1) * length;
 
   // put every check in the group it belongs to
-  const groups: Check[][] = Array.from({ length: barCount }, () => []);
+  const groups: Check[][] = Array.from({ length: count }, () => []);
   for (const check of checks) {
     const time = new Date(check.createdAt).getTime();
-    const index = Math.floor((time - firstBarStart) / barLength);
+    const index = Math.floor((time - firstBarStart) / length);
     groups[index]?.push(check);
   }
 
   return groups.map((group, i) => {
-    const from = firstBarStart + i * barLength;
-    return makeBar(group, from, from + barLength);
+    const from = firstBarStart + i * length;
+    return makeBar(group, from, from + length);
   });
 }
