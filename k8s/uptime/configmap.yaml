@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uptime-config
+  namespace: uptime
+data:
+  ALLOWED_ORIGIN: https://uptime.devadept.tech
